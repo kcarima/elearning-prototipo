@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plataforma E-learning</title>
+  <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.4.0/dist/axios.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const App = () => {
+      const [tema, setTema] = useState('Matemáticas');
+      const [nivel, setNivel] = useState('Secundaria');
+      const [tipoContenido, setTipoContenido] = useState('Ejercicio');
+      const [contenido, setContenido] = useState('');
+      const [error, setError] = useState('');
+      const [isLoading, setIsLoading] = useState(false);
+
+      const cacheKey = 'elearning_contenido';
+      useEffect(() => {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          setContenido(JSON.parse(cached).contenido);
+        }
+      }, []);
+
+      const generarContenido = async () => {
+        setIsLoading(true);
+        setError('');
+        try {
+          const response = await axios.post('http://localhost:5000/generar', {
+            tema,
+            nivel,
+            tipo_contenido: tipoContenido
+          });
+          const { contenido } = response.data;
+          setContenido(contenido);
+          localStorage.setItem(cacheKey, JSON.stringify({ contenido }));
+        } catch (err) {
+          setError('Error al generar contenido. Intenta de nuevo.');
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      return (
+        <div className="p-4 max-w-md mx-auto">
+          <h1 className="text-2xl font-bold mb-4">Plataforma de E-learning</h1>
+          <div className="mb-4">
+            <label className="block mb-2 font-semibold">Tema:</label>
+            <input
+              type="text"
+              value={tema}
+              onChange={(e) => setTema(e.target.value)}
+              className="border p-2 w-full rounded"
+              placeholder="Ej. Matemáticas"
+            />
+          </div>
+          <div className="mb-4">
+            <label className="block mb-2 font-semibold">Nivel:</label>
+            <input
+              type="text"
+              value={nivel}
+              onChange={(e) => setNivel(e.target.value)}
+              className="border p-2 w-full rounded"
+              placeholder="Ej. Secundaria"
+            />
+          </div>
+          <div className="mb-4">
+            <label className="block mb-2 font-semibold">Tipo de Contenido:</label>
+            <select
+              value={tipoContenido}
+              onChange={(e) => setTipoContenido(e.target.value)}
+              className="border p-2 w-full rounded"
+            >
+              <option value="Ejercicio">Ejercicio</option>
+              <option value="Resumen">Resumen</option>
+              <option value="Cuestionario">Cuestionario</option>
+            </select>
+          </div>
+          <button
+            onClick={generarContenido}
+            disabled={isLoading}
+           className={`bg-blue-500 text-white p-2 rounded w-full ${isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-600'}`} >
+          
+            {isLoading ? 'Generando...' : 'Generar Contenido'}
+          </button>
+          {error && <p className="mt-4 text-red-500">{error}</p>}
+          {contenido && (
+            <div className="mt-4 p-4 border rounded bg-gray-50">
+              <h2 className="font-bold mb-2">Contenido Generado:</h2>
+              <p>{contenido}</p>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
